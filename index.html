@@ -41,6 +41,7 @@ body{font-family:Sora,sans-serif;background:#f0f4f1;min-height:100vh;color:var(-
 .dni-empty{padding:18px;text-align:center;font-size:.85rem;color:var(--m)}
 .confirm{display:none;background:var(--gl);border:2.5px solid var(--g2);border-radius:12px;padding:14px 16px;margin-bottom:6px}
 .confirm .q{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--m)}
+.confirm .dn{font-size:1.6rem;font-weight:800;letter-spacing:.1em;color:var(--s);background:#fff;border:1.5px solid var(--bd);border-radius:8px;padding:6px 12px;margin-top:4px;display:inline-block}
 .confirm .n{font-size:1.1rem;font-weight:800;color:var(--g);margin-top:4px}
 .confirm .d{font-size:.8rem;color:var(--m);margin-top:3px}
 .btn-cambiar{margin-top:10px;background:#fff;border:1.5px solid var(--bd);border-radius:8px;padding:6px 12px;font-family:inherit;font-size:.75rem;font-weight:700;color:var(--g2);cursor:pointer}
@@ -100,7 +101,9 @@ footer{text-align:center;padding:14px;font-size:.67rem;color:var(--m)}
           <div class="dni-list" id="dni-list"></div>
         </div>
         <div class="confirm" id="confirm">
-          <div class="q">¿Es usted?</div>
+          <div class="q">DNI seleccionado</div>
+          <div class="dn" id="c-dni"></div>
+          <div class="q" style="margin-top:10px">¿Es usted?</div>
           <div class="n" id="c-nom"></div>
           <div class="d" id="c-det"></div>
           <button type="button" class="btn-cambiar" onclick="cambiar()">↺ No soy yo, elegir otro DNI</button>
@@ -223,8 +226,9 @@ function renderLista() {
 
 function elegir(w) {
   SEL = w;
+  document.getElementById('c-dni').textContent = w.dni;
   document.getElementById('c-nom').textContent = w.nombres || '(sin nombre registrado)';
-  document.getElementById('c-det').textContent = 'DNI ' + w.dni + (w.empresa ? '  ·  ' + w.empresa : '');
+  document.getElementById('c-det').textContent = w.empresa || '';
   document.getElementById('lista-wrap').style.display = 'none';
   document.getElementById('confirm').style.display = 'block';
   clearAlert();
