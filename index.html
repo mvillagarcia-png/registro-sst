@@ -30,8 +30,6 @@ body{font-family:Sora,sans-serif;background:#f0f4f1;min-height:100vh;color:var(-
 .fld input:focus{border-color:var(--g2);box-shadow:0 0 0 4px rgba(30,122,61,.12)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 /* Lista de DNI */
-.filtro{width:100%;border:1.5px solid var(--bd);border-radius:8px;padding:9px 12px;font-size:.85rem;font-family:inherit;background:#fff;outline:none;margin-bottom:8px}
-.filtro:focus{border-color:var(--g2)}
 .dni-list{max-height:300px;overflow-y:auto;border:2px solid var(--bd);border-radius:10px;background:var(--yb);-webkit-overflow-scrolling:touch}
 .dni-item{display:block;width:100%;text-align:left;border:none;border-bottom:1px solid var(--bd);background:transparent;padding:15px 16px;font-family:inherit;font-size:1.15rem;font-weight:700;letter-spacing:.06em;color:var(--s);cursor:pointer}
 .dni-item:last-child{border-bottom:none}
@@ -46,7 +44,11 @@ body{font-family:Sora,sans-serif;background:#f0f4f1;min-height:100vh;color:var(-
 .confirm .d{font-size:.8rem;color:var(--m);margin-top:3px}
 .btn-cambiar{margin-top:10px;background:#fff;border:1.5px solid var(--bd);border-radius:8px;padding:6px 12px;font-family:inherit;font-size:.75rem;font-weight:700;color:var(--g2);cursor:pointer}
 .lnk{background:none;border:none;color:var(--g2);font-family:inherit;font-size:.76rem;font-weight:700;cursor:pointer;text-decoration:underline;padding:0;margin:10px 0 4px}
-#lista-box,#manual-box{display:none;margin-bottom:12px}
+#lista-box{display:none;margin-bottom:14px}
+.sel-wrap{position:relative;margin-bottom:12px}
+.sel-wrap::after{content:'▼';position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--g2);font-size:.9rem;pointer-events:none}
+.sel-dni{width:100%;border:2.5px solid var(--g2);border-radius:10px;padding:15px 44px 15px 16px;font-size:1.15rem;font-weight:700;letter-spacing:.06em;font-family:inherit;color:var(--s);background:var(--yb);outline:none;-webkit-appearance:none;appearance:none;cursor:pointer}
+.sel-dni:focus{box-shadow:0 0 0 4px rgba(30,122,61,.15)}
 /* Firma */
 .sig-container{border:2.5px solid var(--bd);border-radius:10px;background:var(--yb);overflow:hidden;margin-bottom:14px;user-select:none;-webkit-user-select:none}
 .sig-header{text-align:center;padding:9px;font-size:.72rem;color:var(--m);font-weight:600;border-bottom:1px dashed var(--bd);background:#fff}
@@ -92,13 +94,13 @@ footer{text-align:center;padding:14px;font-size:.67rem;color:var(--m)}
     <div class="sb">
       <div class="alert" id="myalert"></div>
 
-      <!-- MODO LISTA: solo tocar su DNI -->
+      <!-- SOLO LISTA: elegir su DNI (sin escribir nada) -->
       <div id="lista-box">
-        <div class="step">1. Toque su numero de DNI</div>
-        <div id="lista-wrap">
-          <input class="filtro" id="filtro" type="text" inputmode="numeric" autocomplete="off"
-            placeholder="Filtrar (opcional): escriba los primeros digitos" oninput="renderLista()">
-          <div class="dni-list" id="dni-list"></div>
+        <div class="step">1. Seleccione su numero de DNI</div>
+        <div class="sel-wrap">
+          <select id="sel-dni" class="sel-dni" onchange="elegir(this.value)">
+            <option value="">Toque aqui y elija su DNI</option>
+          </select>
         </div>
         <div class="confirm" id="confirm">
           <div class="q">DNI seleccionado</div>
@@ -106,22 +108,8 @@ footer{text-align:center;padding:14px;font-size:.67rem;color:var(--m)}
           <div class="q" style="margin-top:10px">¿Es usted?</div>
           <div class="n" id="c-nom"></div>
           <div class="d" id="c-det"></div>
-          <button type="button" class="btn-cambiar" onclick="cambiar()">↺ No soy yo, elegir otro DNI</button>
+          <div class="d" style="margin-top:8px;font-size:.72rem">Si no es usted, vuelva a elegir su DNI en la lista.</div>
         </div>
-        <button type="button" class="lnk" id="btn-manual" onclick="modoManual(true)">Mi DNI no aparece en la lista</button>
-      </div>
-
-      <!-- MODO MANUAL (solo si el DNI no esta en la lista) -->
-      <div id="manual-box">
-        <div class="step">1. Sus datos</div>
-        <div class="fld"><label>Nombres</label><input type="text" id="f-nom" autocomplete="given-name" autocapitalize="words"></div>
-        <div class="row2">
-          <div class="fld"><label>Apellido Paterno</label><input type="text" id="f-ap" autocomplete="family-name" autocapitalize="words"></div>
-          <div class="fld"><label>Apellido Materno</label><input type="text" id="f-am" autocapitalize="words"></div>
-        </div>
-        <div class="fld"><label>DNI o Carnet de extranjeria</label><input type="text" id="f-dni" maxlength="12" inputmode="numeric" placeholder="00000000"></div>
-        <div class="fld"><label>Empresa / Area</label><input type="text" id="f-emp" placeholder="Nombre de su empresa o contrata"></div>
-        <button type="button" class="lnk" id="btn-volver" onclick="modoManual(false)" style="display:none">← Volver a la lista de DNI</button>
       </div>
 
       <div class="step">2. Firme aqui</div>
@@ -168,20 +156,15 @@ var CONFIG = {
 };
 // ============================================================
 
-// true  = muestra "Mi DNI no aparece en la lista" (registro escribiendo sus datos)
-// false = SOLO pueden firmar los DNI cargados previamente
-var PERMITIR_MANUAL = true;
-
 var MAX_FIRMA = 45000;
 var P   = new URLSearchParams(location.search);
 var SID = (P.get('s') || '').trim().toUpperCase();
-var LISTA = [], SEL = null, MANUAL = false, FIRMADOS = {};
+var LISTA = [], SEL = null, FIRMADOS = {};
 
 document.getElementById('it').textContent = P.get('t') || '—';
 document.getElementById('if').textContent = P.get('f') || '—';
 document.getElementById('ic').textContent = P.get('c') || '—';
 document.getElementById('decl-text').textContent = CONFIG.DECL_TEXT;
-if (!PERMITIR_MANUAL) document.getElementById('btn-manual').style.display = 'none';
 
 // ── Lista de DNI cargada en el enlace (#D=...) ───────────
 function leerLista() {
@@ -204,59 +187,47 @@ function leerLista() {
 }
 
 function renderLista() {
-  var cont = document.getElementById('dni-list');
-  var q = document.getElementById('filtro').value.replace(/\s/g, '');
-  var lista = LISTA.filter(function(w) { return !q || w.dni.indexOf(q) === 0; });
-  cont.innerHTML = '';
-  if (!lista.length) {
-    cont.innerHTML = '<div class="dni-empty">No hay DNI que empiecen con esos digitos.</div>';
-    return;
-  }
-  lista.forEach(function(w) {
-    var b = document.createElement('button');
-    b.type = 'button';
+  var sel = document.getElementById('sel-dni');
+  sel.innerHTML = '';
+  var o0 = document.createElement('option');
+  o0.value = ''; o0.textContent = 'Toque aqui y elija su DNI';
+  sel.appendChild(o0);
+  LISTA.forEach(function(w) {
+    var o = document.createElement('option');
+    o.value = w.dni;
     var done = !!FIRMADOS[w.dni];
-    b.className = 'dni-item' + (done ? ' done' : '');
-    b.textContent = w.dni;
-    if (done) { var sm = document.createElement('small'); sm.textContent = '✓ ya firmo'; b.appendChild(sm); }
-    else b.onclick = function() { elegir(w); };
-    cont.appendChild(b);
+    o.textContent = w.dni + (done ? '   ✓ ya firmo' : '');
+    if (done) o.disabled = true;
+    sel.appendChild(o);
   });
 }
 
-function elegir(w) {
-  SEL = w;
-  document.getElementById('c-dni').textContent = w.dni;
-  document.getElementById('c-nom').textContent = w.nombres || '(sin nombre registrado)';
-  document.getElementById('c-det').textContent = w.empresa || '';
-  document.getElementById('lista-wrap').style.display = 'none';
-  document.getElementById('confirm').style.display = 'block';
-  clearAlert();
-  setTimeout(function() { document.getElementById('sig').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 150);
-}
-
-function cambiar() {
+function elegir(dni) {
   SEL = null;
-  document.getElementById('confirm').style.display = 'none';
-  document.getElementById('lista-wrap').style.display = 'block';
-  document.getElementById('filtro').value = '';
-  renderLista();
+  for (var i = 0; i < LISTA.length; i++) if (LISTA[i].dni === dni) SEL = LISTA[i];
+  var box = document.getElementById('confirm');
+  if (!SEL) { box.style.display = 'none'; return; }
+  document.getElementById('c-dni').textContent = SEL.dni;
+  document.getElementById('c-nom').textContent = SEL.nombres || '(sin nombre registrado)';
+  document.getElementById('c-det').textContent = SEL.empresa || '';
+  box.style.display = 'block';
+  clearAlert();
 }
 
-function modoManual(on) {
-  MANUAL = on;
-  if (on) cambiar();
-  document.getElementById('lista-box').style.display  = on ? 'none' : 'block';
-  document.getElementById('manual-box').style.display = on ? 'block' : 'none';
-  document.getElementById('btn-volver').style.display = (on && LISTA.length) ? 'inline' : 'none';
-  clearAlert();
+function bloquear(msg) {
+  showAlert(msg);
+  document.getElementById('bs').disabled = true;
+  document.getElementById('lista-box').style.display = 'none';
 }
 
 leerLista().then(function(l) {
   LISTA = l;
-  if (LISTA.length) { renderLista(); modoManual(false); }
-  else if (PERMITIR_MANUAL) { modoManual(true); }
-  else { showAlert('No hay lista de participantes en este enlace. Solicite el QR actualizado al inspector.'); document.getElementById('bs').disabled = true; }
+  if (LISTA.length) {
+    renderLista();
+    document.getElementById('lista-box').style.display = 'block';
+  } else {
+    bloquear('Este enlace no tiene la lista de participantes. Solicite al inspector el QR actualizado.');
+  }
 });
 
 if (!/^[A-Z0-9]{8}$/.test(SID)) {
@@ -302,18 +273,8 @@ function firmaPNG() {
 
 // ── Envio al Google Form ─────────────────────────────────
 function enviar() {
-  var dni, nom, ap = '', am = '', emp;
-  if (!MANUAL) {
-    if (!SEL) return showAlert('Toque su numero de DNI en la lista.');
-    dni = SEL.dni.toUpperCase(); nom = SEL.nombres || '-'; emp = SEL.empresa || '-';
-  } else {
-    nom = val('f-nom'); ap = val('f-ap'); am = val('f-am'); emp = val('f-emp');
-    dni = val('f-dni').replace(/\s/g, '').toUpperCase();
-    if (!nom) return showAlert('Ingrese sus nombres.');
-    if (!ap)  return showAlert('Ingrese su apellido paterno.');
-    if (!/^[A-Z0-9]{8,12}$/.test(dni)) return showAlert('Ingrese un DNI o carnet valido (8 a 12 caracteres, sin espacios).');
-    if (!emp) return showAlert('Ingrese su empresa o area.');
-  }
+  if (!SEL) return showAlert('Seleccione su numero de DNI en la lista.');
+  var dni = SEL.dni.toUpperCase(), nom = SEL.nombres || '-', ap = '', am = '', emp = SEL.empresa || '-';
   if (!hs) return showAlert('Por favor coloque su firma.');
   if (!document.getElementById('f-decl').checked) return showAlert('Marque la casilla de confirmacion para continuar.');
 
@@ -348,11 +309,10 @@ function enviar() {
 
 // Modo tablet: dejar listo para la siguiente persona
 function otraPersona() {
-  ['f-nom','f-ap','f-am','f-dni','f-emp'].forEach(function(id){ document.getElementById(id).value = ''; });
   document.getElementById('f-decl').checked = false;
   cls(); ready = false;
-  if (LISTA.length) modoManual(false); else modoManual(true);
-  cambiar();
+  SEL = null; renderLista();
+  document.getElementById('confirm').style.display = 'none';
   var b = document.getElementById('bs'); b.disabled = false; b.textContent = 'Confirmar mi asistencia';
   document.getElementById('ok').style.display = 'none';
   document.getElementById('form-section').style.display = 'block';
